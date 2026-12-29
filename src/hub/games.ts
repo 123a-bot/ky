@@ -7,6 +7,9 @@ export interface GameEntry {
   id: string
   name: string
   component: Component
+
+
+  
 }
 
 /**
