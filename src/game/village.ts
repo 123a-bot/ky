@@ -31,6 +31,7 @@ const PAD_Y = 22
 const BEST_TIME_KEY = 'ddxc-best-time-v1'
 
 const ALL_TYPES = Object.keys(CARD_DEFS) as CardType[]
+const STACKABLE_OUTPUTS: CardType[] = ['potato', 'bakedPotato', 'wood']
 
 interface GameState {
   groups: CardGroup[]
@@ -254,6 +255,21 @@ function resumeIdleGroups(now = Date.now()): void {
   }
 }
 
+function nearestIdleStack(type: CardType, originX: number, originY: number): CardGroup | undefined {
+  let nearest: CardGroup | undefined
+  let best = Number.POSITIVE_INFINITY
+  for (const group of game.groups) {
+    if (group.job || group.cards.length === 0) continue
+    if (!group.cards.every((card) => card.type === type)) continue
+    const distance = (group.x - originX) ** 2 + (group.y - originY) ** 2
+    if (distance < best) {
+      best = distance
+      nearest = group
+    }
+  }
+  return nearest
+}
+
 export interface MergePreview {
   ok: boolean
   recipe: RecipeDef | null
@@ -293,7 +309,9 @@ export function mergeGroups(sourceId: string, targetId: string): MergeResult {
     return { ok: false, recipe: null, message: '这叠牌已经不在桌上啦' }
   }
 
+  const carriedJob = source.job
   target.cards.push(...source.cards)
+  if (!target.job && carriedJob) target.job = carriedJob
   game.groups = game.groups.filter((group) => group.id !== sourceId)
 
   const now = Date.now()
@@ -458,11 +476,23 @@ function finishJob(group: CardGroup, now: number): void {
     game.groups = game.groups.filter((item) => item.id !== group.id)
   }
 
-  for (const card of produced) {
-    const spot =
-      recipe.id === 'plant' || recipe.id === 'bake'
-        ? searchFreeSpot(originX, originY)
-        : findFreeSpot(originX, originY)
+  for (const type of STACKABLE_OUTPUTS) {
+    const cards = produced.filter((card) => card.type === type)
+    if (cards.length === 0) continue
+
+    const target = nearestIdleStack(type, originX, originY)
+    if (target) {
+      target.cards.push(...cards)
+      continue
+    }
+
+    let spot = searchFreeSpot(originX, originY)
+    if (!spot && recipe.id === 'chop') spot = findFreeSpot(originX, originY)
+    if (spot) game.groups.push(makeGroup(cards, spot.x, spot.y))
+  }
+
+  for (const card of produced.filter((card) => !STACKABLE_OUTPUTS.includes(card.type))) {
+    const spot = findFreeSpot(originX, originY)
     if (spot) game.groups.push(makeGroup([card], spot.x, spot.y))
   }
 

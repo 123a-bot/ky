@@ -42,6 +42,7 @@ interface DragState {
   hoverOk: boolean
   /** 如果这次拖的是从牌堆顶上抽出来的牌，这里记着原来那叠牌的 id */
   detachedFrom: string | null
+  moveWhole: boolean
 }
 
 const drag = ref<DragState | null>(null)
@@ -86,7 +87,6 @@ function cardStyle(index: number, count: number): CSSProperties {
   return {
     transform: `translate(${-depth * 7}px, ${-depth * 7}px) rotate(${-depth * 1.3}deg)`,
     zIndex: index + 1,
-    pointerEvents: index === count - 1 ? 'auto' : 'none',
   }
 }
 
@@ -201,7 +201,7 @@ function endDrag(): void {
   drag.value = null
 }
 
-function onPointerDown(event: PointerEvent, group: CardGroup): void {
+function onPointerDown(event: PointerEvent, group: CardGroup, moveWhole = false): void {
   if (event.pointerType === 'mouse' && event.button !== 0) return
   if (drag.value) return
 
@@ -219,6 +219,7 @@ function onPointerDown(event: PointerEvent, group: CardGroup): void {
     hoverId: null,
     hoverOk: false,
     detachedFrom: null,
+    moveWhole,
   }
 
   window.addEventListener('pointermove', onPointerMove)
@@ -232,6 +233,14 @@ function onPointerDown(event: PointerEvent, group: CardGroup): void {
   }
 
   event.preventDefault()
+}
+
+function onCardPointerDown(event: PointerEvent, group: CardGroup, index: number): void {
+  onPointerDown(event, group, index < group.cards.length - 1)
+}
+
+function onRosterPointerDown(event: PointerEvent, group: CardGroup): void {
+  onPointerDown(event, group, true)
 }
 
 function onPointerMove(event: PointerEvent): void {
@@ -249,7 +258,7 @@ function onPointerMove(event: PointerEvent): void {
     if (!source) return
 
     // 多张牌叠在一起时，拖走最上面那张就算拆开；如果正在计时，这一拖也会停掉本次配方
-    if (source.cards.length > 1) {
+    if (!state.moveWhole && source.cards.length > 1) {
       const detachedId = detachTopCard(source.id)
       if (detachedId) {
         state.detachedFrom = source.id
@@ -452,6 +461,8 @@ function onGroupKeydown(event: KeyboardEvent, group: CardGroup): void {
             v-if="group.cards.length > 1"
             class="stack-roster"
             aria-hidden="true"
+            title="拖动整叠牌"
+            @pointerdown.stop="onRosterPointerDown($event, group)"
           >
             <span v-for="label in rosterOf(group)" :key="label" class="roster-chip">
               {{ label }}
@@ -464,6 +475,7 @@ function onGroupKeydown(event: KeyboardEvent, group: CardGroup): void {
             :card="card"
             class="stacked-card"
             :style="cardStyle(index, group.cards.length)"
+            @pointerdown.stop="onCardPointerDown($event, group, index)"
           />
 
           <div v-if="group.job" class="timer-tag" aria-hidden="true">
@@ -618,7 +630,9 @@ function onGroupKeydown(event: KeyboardEvent, group: CardGroup): void {
   flex-wrap: wrap;
   gap: 3px;
   max-width: 178px;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
 }
 
 .roster-chip {
