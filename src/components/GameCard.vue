@@ -117,6 +117,18 @@ const def = computed(() => CARD_DEFS[props.card.type])
   --dot: #ac835a;
 }
 
+.tone-tree {
+  --tint: #d4e7c9;
+  --card-line: #aecaa4;
+  --dot: #6b9668;
+}
+
+.tone-wood {
+  --tint: #eed9bb;
+  --card-line: #d8bd98;
+  --dot: #b28a5c;
+}
+
 .tone-house {
   --tint: #f6dace;
   --card-line: #dfb8a8;

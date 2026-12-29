@@ -4,11 +4,13 @@ export type CardType =
   | 'potato'
   | 'bakedPotato'
   | 'land'
+  | 'tree'
+  | 'wood'
   | 'house'
   | 'campfire'
   | 'merchant'
 
-export type RecipeId = 'plant' | 'bake' | 'birth'
+export type RecipeId = 'plant' | 'chop' | 'bake' | 'build' | 'birth'
 
 export interface CardDef {
   name: string

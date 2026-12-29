@@ -445,6 +445,14 @@ onBeforeUnmount(() => {
   background: #fee7ca;
 }
 
+.trade-icon.tone-tree {
+  background: #d8e9ce;
+}
+
+.trade-icon.tone-wood {
+  background: #eed9bb;
+}
+
 .trade-info {
   flex: 1;
   min-width: 0;

@@ -88,6 +88,39 @@ defineProps<{
       </g>
     </g>
 
+    <g v-else-if="type === 'tree'">
+      <ellipse cx="32" cy="58" rx="21" ry="3.5" fill="#87643f" opacity="0.15" />
+      <rect x="28" y="35" width="8" height="24" rx="3.5" fill="#9a6945" />
+      <path d="M32 45c-5-2-8-5-9-10 5 1 8 4 9 8Z" fill="#76a06c" />
+      <path d="M32 42c4-2 7-5 8-9-4 1-7 4-8 8Z" fill="#8bb37e" />
+      <circle cx="20" cy="34" r="10" fill="#7fa777" />
+      <circle cx="44" cy="34" r="10" fill="#6c9869" />
+      <circle cx="32" cy="23" r="15" fill="#77a36f" />
+      <path d="M23 20c3-5 8-8 13-8" fill="none" stroke="#9cc28f" stroke-width="2.6" stroke-linecap="round" opacity="0.8" />
+      <g fill="#f1c864">
+        <circle cx="21" cy="28" r="1.6" />
+        <circle cx="41" cy="22" r="1.4" />
+        <circle cx="38" cy="40" r="1.5" />
+        <circle cx="27" cy="44" r="1.2" />
+      </g>
+    </g>
+
+    <g v-else-if="type === 'wood'">
+      <ellipse cx="32" cy="57" rx="24" ry="4" fill="#87613b" opacity="0.16" />
+      <rect x="14" y="18" width="36" height="13" rx="6.5" fill="#d7a972" />
+      <ellipse cx="49" cy="24.5" rx="5" ry="6.5" fill="#f0ca94" />
+      <ellipse cx="49" cy="24.5" rx="2.2" ry="3.8" fill="none" stroke="#bd8953" stroke-width="1.4" />
+      <path d="M19 22c7 1.6 14 1.6 21 0" fill="none" stroke="#e7bd8a" stroke-width="1.5" stroke-linecap="round" opacity="0.8" />
+      <rect x="9" y="33" width="38" height="13" rx="6.5" fill="#c59461" />
+      <ellipse cx="46" cy="39.5" rx="5" ry="6.5" fill="#eabf89" />
+      <ellipse cx="46" cy="39.5" rx="2.2" ry="3.8" fill="none" stroke="#ad7a47" stroke-width="1.4" />
+      <path d="M14 37c7 1.6 14 1.6 21 0" fill="none" stroke="#d8aa78" stroke-width="1.5" stroke-linecap="round" opacity="0.8" />
+      <rect x="17" y="47" width="36" height="12" rx="6" fill="#b98755" />
+      <ellipse cx="52" cy="53" rx="4.5" ry="6" fill="#e5b883" />
+      <ellipse cx="52" cy="53" rx="2" ry="3.4" fill="none" stroke="#a47443" stroke-width="1.3" />
+      <path d="M22 50.5c6 1.4 13 1.4 20 0" fill="none" stroke="#cda06e" stroke-width="1.5" stroke-linecap="round" opacity="0.8" />
+    </g>
+
     <g v-else-if="type === 'house'">
       <ellipse cx="32" cy="58" rx="24" ry="3.5" fill="#8d6e4b" opacity="0.15" />
       <rect x="41" y="14" width="6" height="14" rx="1.5" fill="#a9523a" />

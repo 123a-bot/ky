@@ -21,6 +21,14 @@ export const CARD_DEFS: Record<CardType, CardDef> = {
     name: '土地',
     description: '和村民、土豆叠在一起，就能播种。',
   },
+  tree: {
+    name: '大树',
+    description: '和一位村民叠在一起，3 秒砍成 2 份木材。',
+  },
+  wood: {
+    name: '木材',
+    description: '3 份木材和一位村民能盖一栋新房子。',
+  },
   house: {
     name: '房子',
     description: '每栋房子提供 2 张床；有空床才能添丁或买村民。',
@@ -48,6 +56,17 @@ export const RECIPES: RecipeDef[] = [
     accent: '#6f945c',
   },
   {
+    id: 'chop',
+    name: '砍树',
+    jobLabel: '砍树中',
+    ingredients: { villager: 1, tree: 1 },
+    consumed: { tree: 1 },
+    produces: { wood: 2 },
+    durationMs: 3000,
+    stayType: 'villager',
+    accent: '#8a6b45',
+  },
+  {
     id: 'bake',
     name: '烤土豆',
     jobLabel: '烤制中',
@@ -57,6 +76,17 @@ export const RECIPES: RecipeDef[] = [
     durationMs: 3000,
     stayType: 'campfire',
     accent: '#dc7f3f',
+  },
+  {
+    id: 'build',
+    name: '盖房子',
+    jobLabel: '盖房中',
+    ingredients: { villager: 1, wood: 3 },
+    consumed: { wood: 3 },
+    produces: { house: 1 },
+    durationMs: 8000,
+    stayType: 'house',
+    accent: '#c78767',
   },
   {
     id: 'birth',
@@ -83,8 +113,8 @@ export const SELL_PRICES: Partial<Record<CardType, number>> = {
 
 export const SHOP_ITEMS: ShopItemDef[] = [
   { type: 'villager', price: 10, blurb: '新村民是成年人，马上能干活', limit: 1 },
-  { type: 'house', price: 12, blurb: '多 2 张床，最多能住 4 个人' },
   { type: 'campfire', price: 6, blurb: '叠上土豆烤一烤，能多卖 2 金币' },
+  { type: 'tree', price: 5, blurb: '和村民叠在一起砍木材，能再盖新房' },
   { type: 'potato', price: 2, blurb: '补一颗种子，不怕把土豆用完' },
 ]
 

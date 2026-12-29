@@ -117,6 +117,8 @@ function createInitialGroups(): CardGroup[] {
     { type: 'villager', x: 360, y: 308 },
     { type: 'potato', x: 558, y: 396 },
     { type: 'merchant', x: 884, y: 316 },
+    { type: 'tree', x: 132, y: 390 },
+    { type: 'tree', x: 552, y: 96 },
   ]
 
   return layout.map(({ type, x, y }) => makeGroup([makeCard(type)], x, y))
@@ -457,11 +459,10 @@ function finishJob(group: CardGroup, now: number): void {
   }
 
   for (const card of produced) {
-    // 生小孩不能因为桌面满了就丢掉，所以用带兜底的找位；土豆/烤土豆放不下就先不生成
     const spot =
-      recipe.id === 'birth'
-        ? findFreeSpot(originX, originY)
-        : searchFreeSpot(originX, originY)
+      recipe.id === 'plant' || recipe.id === 'bake'
+        ? searchFreeSpot(originX, originY)
+        : findFreeSpot(originX, originY)
     if (spot) game.groups.push(makeGroup([card], spot.x, spot.y))
   }
 
@@ -472,10 +473,14 @@ function finishJob(group: CardGroup, now: number): void {
   } else if (recipe.id === 'birth') {
     game.stats.births += 1
     toast('家里添了一位小成员！', 'good')
+  } else if (recipe.id === 'chop') {
+    toast('砍好了，得到 2 份木材！', 'good')
+  } else if (recipe.id === 'build') {
+    toast('新房子盖好啦！', 'good')
   }
 
   // 这一轮结束后，剩下的牌若还满足某个配方（比如篝火上还有土豆、房子里条件够了），自动接着开工
-  if (group.cards.length > 0) tryStartRecipe(group, now)
+  resumeIdleGroups(now)
 }
 
 function checkWin(now: number): void {
@@ -525,6 +530,7 @@ function tick(now: number): void {
       grownCount > 1 ? `${grownCount} 位幼儿一起长大啦！` : '幼儿长大成年，可以帮忙啦！',
       'good',
     )
+    resumeIdleGroups(now)
     checkWin(now)
   }
 }
@@ -569,6 +575,7 @@ const BUY_MESSAGES: Partial<Record<CardType, string>> = {
   villager: '新村民加入了小村！',
   house: '新房子盖好啦，多了 2 张床！',
   campfire: '篝火支起来了！',
+  tree: '种下一棵树，砍了能得 2 份木材。',
   potato: '买到 1 个土豆种子。',
 }
 
