@@ -6,7 +6,6 @@ import AuthShell from '../components/AuthShell.vue'
 const emit = defineEmits<{
   (event: 'success'): void
   (event: 'register'): void
-  (event: 'home'): void
 }>()
 
 const username = ref('')
@@ -25,7 +24,7 @@ function submit(): void {
 </script>
 
 <template>
-  <AuthShell title="登录" @home="emit('home')">
+  <AuthShell title="登录">
     <form class="auth-form" novalidate @submit.prevent="submit">
       <label class="auth-field">
         <span>用户名</span>

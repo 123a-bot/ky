@@ -2,20 +2,10 @@
 defineProps<{
   title: string
 }>()
-
-const emit = defineEmits<{
-  (event: 'home'): void
-}>()
 </script>
 
 <template>
   <main class="auth-page">
-    <button class="auth-back" type="button" aria-label="返回游戏地图" @click="emit('home')">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M19 12H5m6-6-6 6 6 6" />
-      </svg>
-    </button>
-
     <section class="auth-card">
       <h1>{{ title }}</h1>
       <slot />
@@ -31,41 +21,6 @@ const emit = defineEmits<{
   padding: 76px 16px 32px;
   background: #f6f0e1;
   color: #33412d;
-}
-
-.auth-back {
-  position: fixed;
-  top: 18px;
-  left: 18px;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 1px solid rgba(107, 116, 88, 0.25);
-  border-radius: 50%;
-  background: rgba(255, 250, 238, 0.82);
-  color: #52634b;
-  box-shadow: 0 2px 0 rgba(166, 155, 125, 0.25);
-  cursor: pointer;
-  transition:
-    transform 0.15s ease,
-    background 0.15s ease;
-}
-
-.auth-back:hover {
-  background: #fffbf0;
-  transform: translateY(-1px);
-}
-
-.auth-back svg {
-  width: 17px;
-  height: 17px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .auth-card {

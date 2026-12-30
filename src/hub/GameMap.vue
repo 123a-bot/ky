@@ -7,8 +7,6 @@ defineProps<{
 
 const emit = defineEmits<{
   (event: 'enter', gameId: string): void
-  (event: 'login'): void
-  (event: 'register'): void
   (event: 'logout'): void
 }>()
 </script>
@@ -17,16 +15,8 @@ const emit = defineEmits<{
   <div class="hub-shell">
     <div class="hub-container">
       <nav class="hub-topbar" aria-label="账号">
-        <template v-if="user">
-          <span class="hub-user">{{ user }}</span>
-          <button class="hub-auth-btn" type="button" @click="emit('logout')">退出</button>
-        </template>
-        <template v-else>
-          <button class="hub-auth-btn" type="button" @click="emit('login')">登录</button>
-          <button class="hub-auth-btn hub-auth-btn--primary" type="button" @click="emit('register')">
-            注册
-          </button>
-        </template>
+        <span v-if="user" class="hub-user">{{ user }}</span>
+        <button class="hub-auth-btn" type="button" @click="emit('logout')">退出</button>
       </nav>
 
       <main class="world-map" aria-label="游戏地图">
@@ -121,16 +111,6 @@ const emit = defineEmits<{
   transform: translateY(-1px);
 }
 
-.hub-auth-btn--primary {
-  border-color: #54775a;
-  background: #54775a;
-  color: #fffbe8;
-  box-shadow: 0 2px 0 #3c5b43;
-}
-
-.hub-auth-btn--primary:hover {
-  background: #476b4e;
-}
 
 .game-tiles {
   position: relative;

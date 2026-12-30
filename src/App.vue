@@ -37,7 +37,7 @@ function closeAuth(): void {
 }
 
 function enterGame(gameId: string): void {
-  if (!GAMES.some((game) => game.id === gameId)) return
+  if (!currentUser.value || !GAMES.some((game) => game.id === gameId)) return
   authPage.value = null
   currentGameId.value = gameId
 }
@@ -50,37 +50,50 @@ function backToMap(): void {
 
 function handleLogout(): void {
   logoutAccount()
-  openAuth('login')
-}
-
-function handleHashChange(): void {
   currentGameId.value = null
-  authPage.value = authPageFromHash()
+  authPage.value = 'login'
+  setHash('#/login')
 }
 
-onMounted(() => window.addEventListener('hashchange', handleHashChange))
-onBeforeUnmount(() => window.removeEventListener('hashchange', handleHashChange))
+function syncFromHash(): void {
+  currentGameId.value = null
+  if (currentUser.value) {
+    authPage.value = null
+    if (window.location.hash !== '#/' && window.location.hash !== '') {
+      window.history.replaceState(null, '', '#/')
+    }
+    return
+  }
+
+  authPage.value = authPageFromHash() ?? 'login'
+  if (window.location.hash !== '#/login' && window.location.hash !== '#/register') {
+    window.history.replaceState(null, '', '#/login')
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('hashchange', syncFromHash)
+  syncFromHash()
+})
+
+onBeforeUnmount(() => window.removeEventListener('hashchange', syncFromHash))
 </script>
 
 <template>
   <LoginPage
-    v-if="authPage === 'login'"
+    v-if="!currentUser && authPage !== 'register'"
     @success="closeAuth"
     @register="openAuth('register')"
-    @home="closeAuth"
   />
   <RegisterPage
-    v-else-if="authPage === 'register'"
+    v-else-if="!currentUser"
     @success="closeAuth"
     @login="openAuth('login')"
-    @home="closeAuth"
   />
   <GameMap
     v-else-if="!currentGame"
     :user="currentUser"
     @enter="enterGame"
-    @login="openAuth('login')"
-    @register="openAuth('register')"
     @logout="handleLogout"
   />
   <component
