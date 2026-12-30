@@ -21,45 +21,59 @@ const pairTypes: CardType[] = [
   'house',
   'campfire',
   'merchant',
+  'tree',
+  'wood',
 ]
 
 interface Level {
   rows: number
   columns: number
-  pairs: CardType[]
 }
 
 const levels: Level[] = [
-  { rows: 2, columns: 2, pairs: ['villager', 'potato'] },
-  { rows: 3, columns: 4, pairs: pairTypes.slice(0, 6) },
+  { rows: 2, columns: 2 },
+  { rows: 2, columns: 4 },
+  { rows: 3, columns: 4 },
+  { rows: 4, columns: 4 },
 ]
 
 let nextCardId = 0
 
-function shuffledDeck(pairs: CardType[]): FlipCard[] {
-  const types = [...pairs, ...pairs]
-  for (let i = types.length - 1; i > 0; i -= 1) {
+function shuffle<T>(items: T[]): T[] {
+  for (let i = items.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1))
-    const temp = types[i]!
-    types[i] = types[j]!
-    types[j] = temp
+    const temp = items[i]!
+    items[i] = items[j]!
+    items[j] = temp
   }
+  return items
+}
+
+function shuffledDeck(pairCount: number): FlipCard[] {
+  const chosen = shuffle([...pairTypes]).slice(0, pairCount)
+  const types = shuffle([...chosen, ...chosen])
   return types.map((type) => {
     nextCardId += 1
     return { id: nextCardId, type, flipped: false }
   })
 }
 
+const BEST_TIME_KEY = 'fkp-best-time-v1'
 const levelIndex = ref(0)
 const currentLevel = computed(() => levels[levelIndex.value] ?? levels[0]!)
 const gridStyle = computed(() => ({ '--cols': String(currentLevel.value.columns) }))
-const cards = ref<FlipCard[]>(shuffledDeck(currentLevel.value.pairs))
+const cards = ref<FlipCard[]>(
+  shuffledDeck((currentLevel.value.rows * currentLevel.value.columns) / 2),
+)
 const openIds = ref<number[]>([])
 const matchedIds = ref<Set<number>>(new Set())
 const locked = ref(false)
 const elapsedMs = ref(0)
+const moves = ref(0)
+const bestTimeMs = ref<number | null>(readBestTime())
 const showNext = ref(false)
 const showWin = ref(false)
+const dialogTitle = computed(() => (showWin.value ? '恭喜通关' : `第 ${levelIndex.value + 1} 关完成`))
 
 let closeTimer: ReturnType<typeof setTimeout> | undefined
 let clockTimer: ReturnType<typeof setInterval> | undefined
@@ -70,6 +84,25 @@ function formatTime(ms: number): string {
   const minutes = Math.floor(totalSeconds / 60)
   const seconds = totalSeconds % 60
   return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+}
+
+function readBestTime(): number | null {
+  try {
+    const raw = window.localStorage.getItem(BEST_TIME_KEY)
+    if (!raw) return null
+    const value = Number(raw)
+    return Number.isFinite(value) && value > 0 ? value : null
+  } catch {
+    return null
+  }
+}
+
+function saveBestTime(value: number): void {
+  try {
+    window.localStorage.setItem(BEST_TIME_KEY, String(Math.round(value)))
+  } catch {
+    return
+  }
 }
 
 function isMatched(id: number): boolean {
@@ -115,6 +148,10 @@ function clearCloseTimer(): void {
 
 function finishGame(): void {
   pauseClock()
+  if (bestTimeMs.value === null || elapsedMs.value < bestTimeMs.value) {
+    bestTimeMs.value = elapsedMs.value
+    saveBestTime(elapsedMs.value)
+  }
   showWin.value = true
 }
 
@@ -133,6 +170,8 @@ function flip(card: FlipCard): void {
   const first = cards.value.find((item) => item.id === firstId)
   const second = cards.value.find((item) => item.id === secondId)
   if (!first || !second) return
+
+  moves.value += 1
 
   if (first.type === second.type) {
     matchedIds.value.add(first.id)
@@ -166,7 +205,7 @@ function prepareLevel(): void {
   matchedIds.value = new Set()
   showNext.value = false
   showWin.value = false
-  cards.value = shuffledDeck(currentLevel.value.pairs)
+  cards.value = shuffledDeck((currentLevel.value.rows * currentLevel.value.columns) / 2)
 }
 
 function nextLevel(): void {
@@ -178,6 +217,7 @@ function nextLevel(): void {
 
 function restart(): void {
   levelIndex.value = 0
+  moves.value = 0
   prepareLevel()
   startClock()
 }
@@ -211,7 +251,7 @@ onBeforeUnmount(() => {
       class="flip-grid"
       :style="gridStyle"
       role="group"
-      :aria-label="`翻卡牌第 ${levelIndex + 1} 关`"
+      :aria-label="`翻卡牌第 ${levelIndex + 1} 关，${currentLevel.rows} 乘 ${currentLevel.columns}`"
     >
       <button
         v-for="card in cards"
@@ -242,7 +282,12 @@ onBeforeUnmount(() => {
 
     <div v-if="showNext || showWin" class="win-backdrop">
       <section class="win-dialog" role="dialog" aria-modal="true" aria-labelledby="fkp-win-title">
-        <h2 id="fkp-win-title">{{ showWin ? '恭喜通关' : '第一关完成' }}</h2>
+        <h2 id="fkp-win-title">{{ dialogTitle }}</h2>
+        <p v-if="showWin" class="win-summary">
+          <span>用时 <strong>{{ formatTime(elapsedMs) }}</strong></span>
+          <span>步数 <strong>{{ moves }}</strong></span>
+          <span>最佳 <strong>{{ formatTime(bestTimeMs ?? elapsedMs) }}</strong></span>
+        </p>
         <div class="win-actions">
           <button v-if="showNext" class="btn btn-primary" type="button" @click="nextLevel">
             下一关
@@ -479,6 +524,8 @@ onBeforeUnmount(() => {
 .tone-house { --tint: #f6dace; }
 .tone-campfire { --tint: #fee7ca; }
 .tone-merchant { --tint: #dce8ec; }
+.tone-tree { --tint: #d4e7c9; }
+.tone-wood { --tint: #eed9bb; }
 
 .win-backdrop {
   position: fixed;
@@ -513,6 +560,24 @@ onBeforeUnmount(() => {
   font-size: clamp(30px, 5vw, 38px);
   font-weight: 700;
   letter-spacing: 0.1em;
+}
+
+.win-summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+  margin: -10px 0 24px;
+  color: #7d8870;
+  font-size: 13px;
+}
+
+.win-summary strong {
+  margin-left: 2px;
+  color: #3d5137;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
 }
 
 .win-actions {
