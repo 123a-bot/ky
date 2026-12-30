@@ -22,6 +22,12 @@
 - 游戏里点左上角的返回箭头回到地图；返回会放弃当前这一局，再进去会重新开场。
 - 开场弹窗右上角的关闭按钮也能直接回到地图。
 
+## 登录与注册
+
+- 地图右上角有「登录」「注册」入口，也可以直接打开 `#/login` 和 `#/register`。
+- 注册会检查用户名长度为 2～12 个字符、密码至少 6 位、两次密码一致和用户名重复；注册成功会自动登录。
+- 登录状态会保存在浏览器的 `localStorage` 里；这是纯前端演示，账号只存在当前浏览器中，不会上传服务器。
+
 ## 怎么玩
 
 ### 开局
@@ -82,17 +88,24 @@ npm run preview      # 预览生产构建
 
 ```text
 src/
+  pages/
+    LoginPage.vue     登录页
+    RegisterPage.vue  注册页
+  auth.ts           本地账号与登录状态（localStorage）
   hub/
     games.ts         游戏清单（加新游戏改这里）
     GameMap.vue      地图主界面
   games/
     StackVillageGame.vue  「堆叠村」游戏页面（顶栏、弹窗调度）
+    FkpGame.vue            「翻卡牌」游戏
+    BidGame.vue            「比大小」游戏
   game/
     types.ts      类型定义
     content.ts    卡牌定义、配方、售价、商品（改数值先来这里）
     village.ts    纯 TypeScript 的规则、计时、住房、合并与商店逻辑
     toast.ts      轻提示
   components/
+    AuthShell.vue     登录 / 注册页面的外壳与表单样式
     GameBoard.vue     桌面、牌堆、拖拽叠放、进度条
     GameCard.vue      卡牌外观
     CardGlyph.vue     手绘风 SVG 卡面图标
