@@ -1,7 +1,6 @@
 import type { Component } from 'vue'
 import StackVillageGame from '../games/StackVillageGame.vue'
 import FkpGame from '../games/FkpGame.vue'
-import BidGame from '../games/BidGame.vue'
 
 export interface GameEntry {
   id: string
@@ -20,5 +19,4 @@ export interface GameEntry {
 export const GAMES: GameEntry[] = [
   { id: 'stack-village', name: '堆叠村', component: StackVillageGame },
   { id: 'fkp', name: '翻卡牌', component: FkpGame },
-  { id: 'bid', name: '比大小', component: BidGame },
 ]

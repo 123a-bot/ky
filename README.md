@@ -103,7 +103,6 @@ src/
   games/
     StackVillageGame.vue  「堆叠村」游戏页面（顶栏、弹窗调度）
     FkpGame.vue            「翻卡牌」游戏
-    BidGame.vue            「比大小」游戏
   game/
     types.ts      类型定义
     content.ts    卡牌定义、配方、售价、商品（改数值先来这里）
