@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import CardGlyph from '../components/CardGlyph.vue'
 import { CARD_DEFS } from '../game/content'
 import type { CardType } from '../game/types'
@@ -23,22 +23,42 @@ const pairTypes: CardType[] = [
   'merchant',
 ]
 
-function shuffledDeck(): FlipCard[] {
-  const types = [...pairTypes, ...pairTypes]
+interface Level {
+  rows: number
+  columns: number
+  pairs: CardType[]
+}
+
+const levels: Level[] = [
+  { rows: 2, columns: 2, pairs: ['villager', 'potato'] },
+  { rows: 3, columns: 4, pairs: pairTypes.slice(0, 6) },
+]
+
+let nextCardId = 0
+
+function shuffledDeck(pairs: CardType[]): FlipCard[] {
+  const types = [...pairs, ...pairs]
   for (let i = types.length - 1; i > 0; i -= 1) {
     const j = Math.floor(Math.random() * (i + 1))
     const temp = types[i]!
     types[i] = types[j]!
     types[j] = temp
   }
-  return types.map((type, index) => ({ id: index + 1, type, flipped: false }))
+  return types.map((type) => {
+    nextCardId += 1
+    return { id: nextCardId, type, flipped: false }
+  })
 }
 
-const cards = ref<FlipCard[]>(shuffledDeck())
+const levelIndex = ref(0)
+const currentLevel = computed(() => levels[levelIndex.value] ?? levels[0]!)
+const gridStyle = computed(() => ({ '--cols': String(currentLevel.value.columns) }))
+const cards = ref<FlipCard[]>(shuffledDeck(currentLevel.value.pairs))
 const openIds = ref<number[]>([])
 const matchedIds = ref<Set<number>>(new Set())
 const locked = ref(false)
 const elapsedMs = ref(0)
+const showNext = ref(false)
 const showWin = ref(false)
 
 let closeTimer: ReturnType<typeof setTimeout> | undefined
@@ -72,6 +92,20 @@ function startClock(): void {
   }, 200)
 }
 
+function pauseClock(): void {
+  if (clockTimer === undefined) return
+  stopClock()
+  elapsedMs.value = Date.now() - startedAt
+}
+
+function resumeClock(): void {
+  if (clockTimer !== undefined) return
+  startedAt = Date.now() - elapsedMs.value
+  clockTimer = window.setInterval(() => {
+    elapsedMs.value = Date.now() - startedAt
+  }, 200)
+}
+
 function clearCloseTimer(): void {
   if (closeTimer !== undefined) {
     clearTimeout(closeTimer)
@@ -80,13 +114,12 @@ function clearCloseTimer(): void {
 }
 
 function finishGame(): void {
-  stopClock()
-  elapsedMs.value = Date.now() - startedAt
+  pauseClock()
   showWin.value = true
 }
 
 function flip(card: FlipCard): void {
-  if (showWin.value || locked.value || card.flipped || isMatched(card.id)) return
+  if (showNext.value || showWin.value || locked.value || card.flipped || isMatched(card.id)) return
 
   card.flipped = true
   openIds.value.push(card.id)
@@ -105,7 +138,14 @@ function flip(card: FlipCard): void {
     matchedIds.value.add(first.id)
     matchedIds.value.add(second.id)
     openIds.value = []
-    if (matchedIds.value.size === cards.value.length) finishGame()
+    if (matchedIds.value.size === cards.value.length) {
+      if (levelIndex.value < levels.length - 1) {
+        pauseClock()
+        showNext.value = true
+      } else {
+        finishGame()
+      }
+    }
     return
   }
 
@@ -119,13 +159,26 @@ function flip(card: FlipCard): void {
   }, 800)
 }
 
-function restart(): void {
+function prepareLevel(): void {
   clearCloseTimer()
   locked.value = false
   openIds.value = []
   matchedIds.value = new Set()
+  showNext.value = false
   showWin.value = false
-  cards.value = shuffledDeck()
+  cards.value = shuffledDeck(currentLevel.value.pairs)
+}
+
+function nextLevel(): void {
+  if (levelIndex.value >= levels.length - 1) return
+  levelIndex.value += 1
+  prepareLevel()
+  resumeClock()
+}
+
+function restart(): void {
+  levelIndex.value = 0
+  prepareLevel()
   startClock()
 }
 
@@ -145,6 +198,8 @@ onBeforeUnmount(() => {
     </button>
 
     <div class="timer-pill" role="timer" aria-label="已用时">
+      <span class="hud-level">第 {{ levelIndex + 1 }} / {{ levels.length }} 关</span>
+      <span class="hud-divider" aria-hidden="true"></span>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="13" r="8" />
         <path d="M12 9v4l3 2M9 3h6M12 3v2" />
@@ -152,7 +207,12 @@ onBeforeUnmount(() => {
       <span>{{ formatTime(elapsedMs) }}</span>
     </div>
 
-    <div class="flip-grid" role="group" aria-label="翻卡牌">
+    <div
+      class="flip-grid"
+      :style="gridStyle"
+      role="group"
+      :aria-label="`翻卡牌第 ${levelIndex + 1} 关`"
+    >
       <button
         v-for="card in cards"
         :key="card.id"
@@ -180,11 +240,14 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
-    <div v-if="showWin" class="win-backdrop">
+    <div v-if="showNext || showWin" class="win-backdrop">
       <section class="win-dialog" role="dialog" aria-modal="true" aria-labelledby="fkp-win-title">
-        <h2 id="fkp-win-title">恭喜通关</h2>
+        <h2 id="fkp-win-title">{{ showWin ? '恭喜通关' : '第一关完成' }}</h2>
         <div class="win-actions">
-          <button class="btn btn-primary" type="button" @click="restart">再玩一次</button>
+          <button v-if="showNext" class="btn btn-primary" type="button" @click="nextLevel">
+            下一关
+          </button>
+          <button v-else class="btn btn-primary" type="button" @click="restart">再玩一次</button>
           <button class="btn btn-secondary" type="button" @click="emit('back')">返回地图</button>
         </div>
       </section>
@@ -271,10 +334,23 @@ onBeforeUnmount(() => {
   stroke-linejoin: round;
 }
 
+.hud-level {
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: 0.06em;
+}
+
+.hud-divider {
+  width: 1px;
+  height: 14px;
+  margin: 0 2px;
+  background: rgba(107, 116, 88, 0.25);
+}
+
 .flip-grid {
   --card-w: clamp(60px, 21vw, 132px);
   display: grid;
-  grid-template-columns: repeat(4, var(--card-w));
+  grid-template-columns: repeat(var(--cols, 4), var(--card-w));
   gap: clamp(7px, 1.8vw, 14px);
 }
 
