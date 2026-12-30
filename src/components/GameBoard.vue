@@ -47,6 +47,9 @@ interface DragState {
 
 const drag = ref<DragState | null>(null)
 const selectedId = ref<string | null>(null)
+const pulseId = ref<string | null>(null)
+
+let pulseTimer: ReturnType<typeof setTimeout> | undefined
 
 function updateScale(): void {
   const el = viewportEl.value
@@ -69,6 +72,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   resizeObserver?.disconnect()
   removeDragListeners()
+  if (pulseTimer !== undefined) clearTimeout(pulseTimer)
 })
 
 watch(
@@ -77,6 +81,8 @@ watch(
     removeDragListeners()
     drag.value = null
     selectedId.value = null
+    if (pulseTimer !== undefined) clearTimeout(pulseTimer)
+    pulseId.value = null
   },
 )
 
@@ -108,6 +114,8 @@ function groupClasses(group: CardGroup): Record<string, boolean> {
   const hovered = state?.moved === true && state.hoverId === group.id
   return {
     'is-dragging': state?.groupId === group.id && state.moved,
+    'is-pressed': state?.groupId === group.id && !state.moved,
+    'is-pulsing': pulseId.value === group.id,
     'is-selected': selectedId.value === group.id,
     'is-locked': group.job !== null,
     'is-merchant': isMerchant(group),
@@ -199,6 +207,15 @@ function removeDragListeners(): void {
 function endDrag(): void {
   removeDragListeners()
   drag.value = null
+}
+
+function pulseGroup(groupId: string): void {
+  if (pulseTimer !== undefined) clearTimeout(pulseTimer)
+  pulseId.value = groupId
+  pulseTimer = setTimeout(() => {
+    pulseId.value = null
+    pulseTimer = undefined
+  }, 220)
 }
 
 function onPointerDown(event: PointerEvent, group: CardGroup, moveWhole = false): void {
@@ -298,7 +315,9 @@ function onPointerUp(event: PointerEvent): void {
 
   if (targetId) {
     const result = mergeGroups(group.id, targetId)
-    if (!result.ok) {
+    if (result.ok) {
+      pulseGroup(targetId)
+    } else {
       undoDraggedCard(group, state)
       toast(result.message, 'warn')
     }
@@ -337,6 +356,7 @@ function handleTap(group: CardGroup): void {
 
   const result = mergeGroups(picked.id, group.id)
   if (result.ok) {
+    pulseGroup(group.id)
     // 配方还没凑齐时，保持选中刚叠好的那一摞，方便继续点下一张牌
     // 正在烤的篝火还能继续收土豆，但它本身是忙着的，不保持选中
     selectedId.value = result.recipe || group.job ? null : group.id
@@ -557,10 +577,6 @@ function onGroupKeydown(event: KeyboardEvent, group: CardGroup): void {
   -webkit-tap-highlight-color: transparent;
 }
 
-.card-group.is-locked {
-  cursor: default;
-}
-
 .card-group.is-merchant {
   cursor: pointer;
 }
@@ -574,10 +590,13 @@ function onGroupKeydown(event: KeyboardEvent, group: CardGroup): void {
   position: absolute;
   top: 0;
   left: 0;
-  transition: top 0.16s ease, box-shadow 0.16s ease;
+  transition:
+    top 0.16s ease,
+    box-shadow 0.16s ease,
+    scale 0.14s ease;
 }
 
-.card-group:not(.is-locked):not(.is-dragging):hover > .stacked-card:last-child {
+.card-group:not(.is-dragging):hover > .stacked-card:last-child {
   top: -4px;
 }
 
@@ -594,13 +613,22 @@ function onGroupKeydown(event: KeyboardEvent, group: CardGroup): void {
   outline-offset: 4px;
 }
 
+.card-group.is-pressed > .stacked-card:last-child {
+  scale: 1.02;
+  box-shadow:
+    0 2px 0 rgba(102, 80, 48, 0.2),
+    0 12px 20px rgba(47, 66, 34, 0.18);
+}
+
 .card-group.is-dragging > .stacked-card:last-child {
+  scale: 1.045;
   box-shadow:
     0 4px 0 rgba(102, 80, 48, 0.16),
     0 20px 30px rgba(47, 66, 34, 0.24);
 }
 
 .card-group.is-drop-ok > .stacked-card:last-child {
+  top: -4px;
   outline: 3px solid rgba(64, 130, 77, 0.9);
   outline-offset: 4px;
   animation: drop-glow 0.9s ease-in-out infinite alternate;
@@ -619,6 +647,10 @@ function onGroupKeydown(event: KeyboardEvent, group: CardGroup): void {
     0 0 0 8px rgba(231, 193, 110, 0.2),
     0 2px 0 rgba(102, 80, 48, 0.22),
     0 14px 22px rgba(53, 66, 35, 0.17);
+}
+
+.card-group.is-pulsing > .stacked-card:last-child {
+  animation: card-settle 0.22s ease;
 }
 
 .stack-roster {
@@ -712,9 +744,29 @@ function onGroupKeydown(event: KeyboardEvent, group: CardGroup): void {
   }
 }
 
+@keyframes card-settle {
+  from {
+    scale: 1.04;
+  }
+  to {
+    scale: 1;
+  }
+}
+
 @media (max-width: 760px) {
   .board-viewport {
     border-radius: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-group,
+  .stacked-card {
+    transition: none;
+  }
+
+  .card-group.is-pulsing > .stacked-card:last-child {
+    animation: none;
   }
 }
 </style>
